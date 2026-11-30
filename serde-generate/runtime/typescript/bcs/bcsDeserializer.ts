@@ -36,12 +36,27 @@ export class BcsDeserializer extends BinaryDeserializer {
   }
 
   public checkThatKeySlicesAreIncreasing(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    _key1: [number, number],
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    _key2: [number, number],
+    [start1, end1]: [number, number],
+    [start2, end2]: [number, number],
   ): void {
-    // TODO(#58)
-    return;
+    const bytes = this.buffer;
+    const length = Math.min(end1 - start1, end2 - start2);
+    for (let i = 0; i < length; i++) {
+      const byte1 = bytes[start1 + i];
+      const byte2 = bytes[start2 + i];
+      if (byte1 < byte2) {
+        return;
+      }
+      if (byte1 > byte2) {
+        break;
+      }
+      if (i === length - 1 && end1 - start1 < end2 - start2) {
+        // `key1` is a strict prefix of `key2`.
+        return;
+      }
+    }
+    throw new Error(
+      "Error while decoding map: keys are not serialized in the expected order",
+    );
   }
 }
