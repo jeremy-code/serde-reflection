@@ -9,18 +9,17 @@ export abstract class BinaryDeserializer implements Deserializer {
   private static readonly BIG_32: bigint = 32n;
   private static readonly BIG_64: bigint = 64n;
   private static readonly textDecoder = new TextDecoder();
-  public buffer: ArrayBuffer;
+  public buffer: Uint8Array;
   public offset: number;
 
   constructor(data: Uint8Array) {
     // copies data to prevent outside mutation of buffer.
-    this.buffer = new ArrayBuffer(data.length);
-    new Uint8Array(this.buffer).set(data, 0);
+    this.buffer = data.slice();
     this.offset = 0;
   }
 
-  private read(length: number): ArrayBuffer {
-    const bytes = this.buffer.slice(this.offset, this.offset + length);
+  private read(length: number): Uint8Array {
+    const bytes = this.buffer.subarray(this.offset, this.offset + length);
     this.offset += length;
     return bytes;
   }
@@ -44,12 +43,11 @@ export abstract class BinaryDeserializer implements Deserializer {
     if (len < 0) {
       throw new Error("Length of a bytes array can't be negative");
     }
-    return new Uint8Array(this.read(len));
+    return this.read(len);
   }
 
   public deserializeBool(): boolean {
-    const bool = new Uint8Array(this.read(1))[0];
-    return bool == 1;
+    return this.read(1)[0] == 1;
   }
 
   public deserializeUnit(): null {
@@ -57,15 +55,15 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeU8(): number {
-    return new DataView(this.read(1)).getUint8(0);
+    return this.read(1)[0];
   }
 
   public deserializeU16(): number {
-    return new DataView(this.read(2)).getUint16(0, true);
+    return new DataView(this.read(2).buffer).getUint16(0, true);
   }
 
   public deserializeU32(): number {
-    return new DataView(this.read(4)).getUint32(0, true);
+    return new DataView(this.read(4).buffer).getUint32(0, true);
   }
 
   public deserializeU64(): bigint {
@@ -84,22 +82,19 @@ export abstract class BinaryDeserializer implements Deserializer {
     const high = this.deserializeU64();
 
     // combine the two 64-bit values and return (little endian)
-    return BigInt(
-      (BigInt(high.toString()) << BinaryDeserializer.BIG_64) |
-        BigInt(low.toString()),
-    );
+    return (high << BinaryDeserializer.BIG_64) | low;
   }
 
   public deserializeI8(): number {
-    return new DataView(this.read(1)).getInt8(0);
+    return new DataView(this.read(1).buffer).getInt8(0);
   }
 
   public deserializeI16(): number {
-    return new DataView(this.read(2)).getInt16(0, true);
+    return new DataView(this.read(2).buffer).getInt16(0, true);
   }
 
   public deserializeI32(): number {
-    return new DataView(this.read(4)).getInt32(0, true);
+    return new DataView(this.read(4).buffer).getInt32(0, true);
   }
 
   public deserializeI64(): bigint {
@@ -107,8 +102,10 @@ export abstract class BinaryDeserializer implements Deserializer {
     const high = this.deserializeI32();
 
     // combine the two 32-bit values and return (little endian)
-    return (BigInt(high.toString()) << BinaryDeserializer.BIG_32) |
-      BigInt(low.toString());
+    return (
+      (BigInt(high.toString()) << BinaryDeserializer.BIG_32) |
+      BigInt(low.toString())
+    );
   }
 
   public deserializeI128(): bigint {
@@ -116,8 +113,7 @@ export abstract class BinaryDeserializer implements Deserializer {
     const high = this.deserializeI64();
 
     // combine the two 64-bit values and return (little endian)
-    return (BigInt(high.toString()) << BinaryDeserializer.BIG_64) |
-      BigInt(low.toString());
+    return (high << BinaryDeserializer.BIG_64) | low;
   }
 
   public deserializeOptionTag(): boolean {
@@ -133,10 +129,10 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeF32(): number {
-    return new DataView(this.read(4)).getFloat32(0, true);
+    return new DataView(this.read(4).buffer).getFloat32(0, true);
   }
 
   public deserializeF64(): number {
-    return new DataView(this.read(8)).getFloat64(0, true);
+    return new DataView(this.read(8).buffer).getFloat64(0, true);
   }
 }
