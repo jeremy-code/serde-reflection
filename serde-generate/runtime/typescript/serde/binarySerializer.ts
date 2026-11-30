@@ -7,11 +7,11 @@ import { Serializer } from "./serializer.ts";
 import * as util from "https://deno.land/std@0.85.0/node/util.ts";
 
 export abstract class BinarySerializer implements Serializer {
-  private static readonly BIG_32: bigint = BigInt(32);
-  private static readonly BIG_64: bigint = BigInt(64);
+  private static readonly BIG_32: bigint = 32n;
+  private static readonly BIG_64: bigint = 64n;
 
-  private static readonly BIG_32Fs: bigint = BigInt("4294967295");
-  private static readonly BIG_64Fs: bigint = BigInt("18446744073709551615");
+  private static readonly BIG_32Fs: bigint = 4294967295n;
+  private static readonly BIG_64Fs: bigint = 18446744073709551615n;
 
   private static readonly textEncoder = typeof window === "undefined"
     ? new util.TextEncoder()

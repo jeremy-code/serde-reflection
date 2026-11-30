@@ -7,8 +7,8 @@ import { Deserializer } from "./deserializer.ts";
 import * as util from "https://deno.land/std@0.85.0/node/util.ts";
 
 export abstract class BinaryDeserializer implements Deserializer {
-  private static readonly BIG_32: bigint = BigInt(32);
-  private static readonly BIG_64: bigint = BigInt(64);
+  private static readonly BIG_32: bigint = 32n;
+  private static readonly BIG_64: bigint = 64n;
   private static readonly textDecoder = typeof window === "undefined"
     ? new util.TextDecoder()
     : new TextDecoder();
