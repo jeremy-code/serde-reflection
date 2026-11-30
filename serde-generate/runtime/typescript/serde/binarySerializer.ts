@@ -84,18 +84,20 @@ export abstract class BinarySerializer implements Serializer {
     this.serializeWithFunction(DataView.prototype.setUint32, 4, value);
   }
 
-  public serializeU64(value: BigInt | number): void {
-    const low = BigInt(value.toString()) & BinarySerializer.BIG_32Fs;
-    const high = BigInt(value.toString()) >> BinarySerializer.BIG_32;
+  public serializeU64(value: bigint | number): void {
+    const valueAsBigInt = typeof value === "number" ? BigInt(value) : value;
+    const low = valueAsBigInt & BinarySerializer.BIG_32Fs;
+    const high = valueAsBigInt >> BinarySerializer.BIG_32;
 
     // write little endian number
     this.serializeU32(Number(low));
     this.serializeU32(Number(high));
   }
 
-  public serializeU128(value: BigInt | number): void {
-    const low = BigInt(value.toString()) & BinarySerializer.BIG_64Fs;
-    const high = BigInt(value.toString()) >> BinarySerializer.BIG_64;
+  public serializeU128(value: bigint | number): void {
+    const valueAsBigInt = typeof value === "number" ? BigInt(value) : value;
+    const low = valueAsBigInt & BinarySerializer.BIG_64Fs;
+    const high = valueAsBigInt >> BinarySerializer.BIG_64;
 
     // write little endian number
     this.serializeU64(low);
@@ -103,29 +105,30 @@ export abstract class BinarySerializer implements Serializer {
   }
 
   public serializeI8(value: number): void {
-    const bytes = 1;
-    this.ensureBufferWillHandleSize(bytes);
+    const width = 1;
+    this.ensureBufferWillHandleSize(width);
     new DataView(this.bytes.buffer, this.offset).setInt8(0, value);
-    this.offset += bytes;
+    this.offset += width;
   }
 
   public serializeI16(value: number): void {
-    const bytes = 2;
-    this.ensureBufferWillHandleSize(bytes);
+    const width = 2;
+    this.ensureBufferWillHandleSize(width);
     new DataView(this.bytes.buffer, this.offset).setInt16(0, value, true);
-    this.offset += bytes;
+    this.offset += width;
   }
 
   public serializeI32(value: number): void {
-    const bytes = 4;
-    this.ensureBufferWillHandleSize(bytes);
+    const width = 4;
+    this.ensureBufferWillHandleSize(width);
     new DataView(this.bytes.buffer, this.offset).setInt32(0, value, true);
-    this.offset += bytes;
+    this.offset += width;
   }
 
   public serializeI64(value: bigint | number): void {
-    const low = BigInt(value) & BinarySerializer.BIG_32Fs;
-    const high = BigInt(value) >> BinarySerializer.BIG_32;
+    const valueAsBigInt = typeof value === "number" ? BigInt(value) : value;
+    const low = valueAsBigInt & BinarySerializer.BIG_32Fs;
+    const high = valueAsBigInt >> BinarySerializer.BIG_32;
 
     // write little endian number
     this.serializeI32(Number(low));
@@ -133,8 +136,9 @@ export abstract class BinarySerializer implements Serializer {
   }
 
   public serializeI128(value: bigint | number): void {
-    const low = BigInt(value) & BinarySerializer.BIG_64Fs;
-    const high = BigInt(value) >> BinarySerializer.BIG_64;
+    const valueAsBigInt = typeof value === "number" ? BigInt(value) : value;
+    const low = valueAsBigInt & BinarySerializer.BIG_64Fs;
+    const high = valueAsBigInt >> BinarySerializer.BIG_64;
 
     // write little endian number
     this.serializeI64(low);
@@ -158,16 +162,16 @@ export abstract class BinarySerializer implements Serializer {
   }
 
   public serializeF32(value: number): void {
-    const bytes = 4;
-    this.ensureBufferWillHandleSize(bytes);
+    const width = 4;
+    this.ensureBufferWillHandleSize(width);
     new DataView(this.bytes.buffer, this.offset).setFloat32(0, value, true);
-    this.offset += bytes;
+    this.offset += width;
   }
 
   public serializeF64(value: number): void {
-    const bytes = 8;
-    this.ensureBufferWillHandleSize(bytes);
+    const width = 8;
+    this.ensureBufferWillHandleSize(width);
     new DataView(this.bytes.buffer, this.offset).setFloat64(0, value, true);
-    this.offset += bytes;
+    this.offset += width;
   }
 }
