@@ -14,25 +14,25 @@ export abstract class BinarySerializer implements Serializer {
 
   private static readonly textEncoder = new TextEncoder();
 
-  private buffer: Uint8Array;
+  private bytes: Uint8Array;
   private offset: number;
 
   constructor() {
-    this.buffer = new Uint8Array(64);
+    this.bytes = new Uint8Array(64);
     this.offset = 0;
   }
 
   private ensureBufferWillHandleSize(bytes: number) {
-    while (this.buffer.byteLength < this.offset + bytes) {
-      const newBuffer = new Uint8Array(this.buffer.byteLength * 2);
-      newBuffer.set(this.buffer);
-      this.buffer = newBuffer;
+    while (this.bytes.byteLength < this.offset + bytes) {
+      const newBuffer = new Uint8Array(this.bytes.byteLength * 2);
+      newBuffer.set(this.bytes);
+      this.bytes = newBuffer;
     }
   }
 
   protected serialize(values: Uint8Array) {
     this.ensureBufferWillHandleSize(values.length);
-    this.buffer.set(values);
+    this.bytes.set(values);
     this.offset += values.length;
   }
 
@@ -67,7 +67,7 @@ export abstract class BinarySerializer implements Serializer {
     value: number,
   ) {
     this.ensureBufferWillHandleSize(bytesLength);
-    const dv = new DataView(this.buffer.buffer, this.offset);
+    const dv = new DataView(this.bytes.buffer, this.offset);
     fn.apply(dv, [0, value, true]);
     this.offset += bytesLength;
   }
@@ -105,21 +105,21 @@ export abstract class BinarySerializer implements Serializer {
   public serializeI8(value: number): void {
     const bytes = 1;
     this.ensureBufferWillHandleSize(bytes);
-    new DataView(this.buffer.buffer, this.offset).setInt8(0, value);
+    new DataView(this.bytes.buffer, this.offset).setInt8(0, value);
     this.offset += bytes;
   }
 
   public serializeI16(value: number): void {
     const bytes = 2;
     this.ensureBufferWillHandleSize(bytes);
-    new DataView(this.buffer.buffer, this.offset).setInt16(0, value, true);
+    new DataView(this.bytes.buffer, this.offset).setInt16(0, value, true);
     this.offset += bytes;
   }
 
   public serializeI32(value: number): void {
     const bytes = 4;
     this.ensureBufferWillHandleSize(bytes);
-    new DataView(this.buffer.buffer, this.offset).setInt32(0, value, true);
+    new DataView(this.bytes.buffer, this.offset).setInt32(0, value, true);
     this.offset += bytes;
   }
 
@@ -150,7 +150,7 @@ export abstract class BinarySerializer implements Serializer {
   }
 
   public getBytes(): Uint8Array {
-    return new Uint8Array(this.buffer).slice(0, this.offset);
+    return new Uint8Array(this.bytes).slice(0, this.offset);
   }
 
   public serializeChar(_value: string): void {
@@ -160,14 +160,14 @@ export abstract class BinarySerializer implements Serializer {
   public serializeF32(value: number): void {
     const bytes = 4;
     this.ensureBufferWillHandleSize(bytes);
-    new DataView(this.buffer.buffer, this.offset).setFloat32(0, value, true);
+    new DataView(this.bytes.buffer, this.offset).setFloat32(0, value, true);
     this.offset += bytes;
   }
 
   public serializeF64(value: number): void {
     const bytes = 8;
     this.ensureBufferWillHandleSize(bytes);
-    new DataView(this.buffer.buffer, this.offset).setFloat64(0, value, true);
+    new DataView(this.bytes.buffer, this.offset).setFloat64(0, value, true);
     this.offset += bytes;
   }
 }

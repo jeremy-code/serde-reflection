@@ -39,7 +39,7 @@ export class BcsDeserializer extends BinaryDeserializer {
     [start1, end1]: [number, number],
     [start2, end2]: [number, number],
   ): void {
-    const bytes = this.buffer;
+    const bytes = this.bytes;
     const length = Math.min(end1 - start1, end2 - start2);
     for (let i = 0; i < length; i++) {
       const byte1 = bytes[start1 + i];

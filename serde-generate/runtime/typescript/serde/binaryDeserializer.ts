@@ -9,17 +9,17 @@ export abstract class BinaryDeserializer implements Deserializer {
   private static readonly BIG_32: bigint = 32n;
   private static readonly BIG_64: bigint = 64n;
   private static readonly textDecoder = new TextDecoder();
-  public buffer: Uint8Array;
+  public bytes: Uint8Array;
   public offset: number;
 
   constructor(data: Uint8Array) {
     // copies data to prevent outside mutation of buffer.
-    this.buffer = data.slice();
+    this.bytes = data.slice();
     this.offset = 0;
   }
 
   private read(length: number): Uint8Array {
-    const bytes = this.buffer.subarray(this.offset, this.offset + length);
+    const bytes = this.bytes.subarray(this.offset, this.offset + length);
     this.offset += length;
     return bytes;
   }
