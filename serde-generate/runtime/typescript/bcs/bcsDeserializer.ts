@@ -6,7 +6,7 @@
 import { BinaryDeserializer } from "../serde/binaryDeserializer.ts";
 
 export class BcsDeserializer extends BinaryDeserializer {
-  private static readonly MAX_UINT_32 = 2 ** 32 - 1;
+  private static readonly MAX_UINT_32 = 0xffffffff;
 
   public deserializeUleb128AsU32(): number {
     let value = 0;
