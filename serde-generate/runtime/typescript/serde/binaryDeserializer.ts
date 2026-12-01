@@ -70,7 +70,14 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeBool(): boolean {
-    return this.read(1)[0] === 1;
+    switch (this.read(1)[0]) {
+      case 0:
+        return false;
+      case 1:
+        return true;
+      default:
+        throw new Error("Invalid boolean value");
+    }
   }
 
   public deserializeUnit(): null {
