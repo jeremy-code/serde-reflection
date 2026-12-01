@@ -11,11 +11,27 @@ export abstract class BinaryDeserializer implements Deserializer {
   private static readonly textDecoder = new TextDecoder();
   public bytes: Uint8Array;
   public offset: number;
+  private containerDepthBudget: number;
 
-  constructor(data: Uint8Array) {
+  constructor(
+    data: Uint8Array,
+    maxContainerDepth: number = Number.MAX_SAFE_INTEGER,
+  ) {
     // copies data to prevent outside mutation of buffer.
     this.bytes = data.slice();
     this.offset = 0;
+    this.containerDepthBudget = maxContainerDepth;
+  }
+
+  public increaseContainerDepth(): void {
+    if (this.containerDepthBudget === 0) {
+      throw new Error("Exceeded maximum container depth");
+    }
+    this.containerDepthBudget -= 1;
+  }
+
+  public decreaseContainerDepth(): void {
+    this.containerDepthBudget += 1;
   }
 
   private read(length: number): Uint8Array {

@@ -16,10 +16,23 @@ export abstract class BinarySerializer implements Serializer {
 
   private bytes: Uint8Array;
   private offset: number;
+  private containerDepthBudget: number;
 
-  constructor() {
+  constructor(maxContainerDepth: number = Number.MAX_SAFE_INTEGER) {
     this.bytes = new Uint8Array(64);
     this.offset = 0;
+    this.containerDepthBudget = maxContainerDepth;
+  }
+
+  public increaseContainerDepth(): void {
+    if (this.containerDepthBudget === 0) {
+      throw new Error("Maximum container depth exceeded");
+    }
+    this.containerDepthBudget -= 1;
+  }
+
+  public decreaseContainerDepth(): void {
+    this.containerDepthBudget += 1;
   }
 
   private ensureBufferWillHandleSize(bytes: number) {

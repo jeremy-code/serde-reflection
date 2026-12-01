@@ -4,9 +4,14 @@
  */
 
 import { BinaryDeserializer } from "../serde/binaryDeserializer.ts";
+import { BcsSerializer } from "./bcsSerializer.ts";
 
 export class BcsDeserializer extends BinaryDeserializer {
   private static readonly MAX_UINT_32 = 0xffffffff;
+
+  constructor(data: Uint8Array) {
+    super(data, BcsSerializer.MAX_CONTAINER_DEPTH);
+  }
 
   public deserializeUleb128AsU32(): number {
     let value = 0;

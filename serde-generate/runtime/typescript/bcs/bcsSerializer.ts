@@ -6,6 +6,8 @@
 import { BinarySerializer } from "../serde/binarySerializer.ts";
 
 export class BcsSerializer extends BinarySerializer {
+  public static readonly MAX_CONTAINER_DEPTH: number = 500;
+
   public serializeU32AsUleb128(value: number): void {
     const valueArray = [];
     while (value >>> 7 != 0) {
