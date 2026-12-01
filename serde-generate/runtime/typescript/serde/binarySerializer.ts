@@ -167,7 +167,7 @@ export abstract class BinarySerializer implements Serializer {
   }
 
   public getBytes(): Uint8Array {
-    return new Uint8Array(this.bytes).slice(0, this.offset);
+    return this.bytes.slice(0, this.offset);
   }
 
   public serializeChar(_value: string): void {
