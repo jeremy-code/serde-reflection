@@ -38,6 +38,9 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   private read(length: number): Uint8Array {
+    if (length < 0 || this.offset + length > this.bytes.byteLength) {
+      throw new Error("Input buffer is too small");
+    }
     const bytes = this.bytes.slice(this.offset, this.offset + length);
     this.offset += length;
     return bytes;
