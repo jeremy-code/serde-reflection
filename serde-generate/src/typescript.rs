@@ -94,7 +94,7 @@ where
             self.out,
             r#"
 import type {{ Serializer, Deserializer }} from '../serde/mod.ts';
-import type {{ Optional, Seq, Tuple, ListTuple, unit, bool, int8, int16, int32, int64, int128, uint8, uint16, uint32, uint64, uint128, float32, float64, char, str, bytes }} from '../serde/mod.ts';"#,
+import type {{ Optional, Seq, Tuple, FixedLengthArray, unit, bool, int8, int16, int32, int64, int128, uint8, uint16, uint32, uint64, uint128, float32, float64, char, str, bytes }} from '../serde/mod.ts';"#,
         )?;
         for encoding in &self.generator.config.encodings {
             writeln!(
@@ -174,10 +174,9 @@ import type {{ Optional, Seq, Tuple, ListTuple, unit, bool, int8, int16, int32, 
                 format!("Map<{},{}>", self.quote_type(key), self.quote_type(value))
             }
             Tuple(formats) => format!("Tuple<[{}]>", self.quote_types(formats, ", ")),
-            TupleArray {
-                content,
-                size: _size,
-            } => format!("ListTuple<[{}]>", self.quote_type(content),),
+            TupleArray { content, size } => {
+                format!("FixedLengthArray<{}, {}>", self.quote_type(content), size)
+            }
             Variable(_) => panic!("unexpected value"),
         }
     }
@@ -355,18 +354,20 @@ serializer.sortMapEntries(offsets);
                 }
             }
 
-            TupleArray {
-                content,
-                size: _size,
-            } => {
+            TupleArray { content, size } => {
                 write!(
                     self.out,
                     r#"
-value.forEach((item) =>{{
-    {}
+if (value.length !== {1}) {{
+    throw new Error("Expected an array of length {1}, got " + value.length);
+}}
+value.forEach((item: {2}) =>{{
+    {0}
 }});
 "#,
-                    self.quote_serialize_value("item[0]", content, false)
+                    self.quote_serialize_value("item", content, false),
+                    size,
+                    self.quote_type(content),
                 )?;
             }
 
@@ -468,15 +469,16 @@ return [{}
                 write!(
                     self.out,
                     r#"
-const list: {} = [];
-for (let i = 0; i < {}; i++) {{
-    list.push([{}]);
+const list: {0}[] = [];
+for (let i = 0; i < {1}; i++) {{
+    list.push({2});
 }}
-return list;
+return list as {3};
 "#,
-                    self.quote_type(format0),
+                    self.quote_type(content),
                     size,
-                    self.quote_deserialize(content)
+                    self.quote_deserialize(content),
+                    self.quote_type(format0),
                 )?;
             }
 
