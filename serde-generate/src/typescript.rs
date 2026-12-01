@@ -4,7 +4,7 @@
 use crate::{
     common,
     indent::{IndentConfig, IndentedWriter},
-    CodeGeneratorConfig,
+    CodeGeneratorConfig, Encoding,
 };
 use heck::CamelCase;
 use include_dir::include_dir as include_directory;
@@ -33,6 +33,8 @@ struct TypeScriptEmitter<'a, T> {
     out: IndentedWriter<T>,
     /// Generator.
     generator: &'a CodeGenerator<'a>,
+    /// Current namespace (e.g. vec!["MyNamespace", "MyClass"])
+    current_namespace: Vec<String>,
 }
 
 impl<'a> CodeGenerator<'a> {
@@ -66,6 +68,7 @@ impl<'a> CodeGenerator<'a> {
         let mut emitter = TypeScriptEmitter {
             out: IndentedWriter::new(out, IndentConfig::Space(2)),
             generator: self,
+            current_namespace: Vec::new(),
         };
 
         emitter.output_preamble()?;
@@ -91,8 +94,7 @@ where
             self.out,
             r#"
 import type {{ Serializer, Deserializer }} from '../serde/mod.ts';
-import type {{ Optional, Seq, Tuple, ListTuple, unit, bool, int8, int16, int32, int64, int128, uint8, uint16, uint32, uint64, uint128, float32, float64, char, str, bytes }} from '../serde/mod.ts';
-"#,
+import type {{ Optional, Seq, Tuple, ListTuple, unit, bool, int8, int16, int32, int64, int128, uint8, uint16, uint32, uint64, uint128, float32, float64, char, str, bytes }} from '../serde/mod.ts';"#,
         )?;
         for encoding in &self.generator.config.encodings {
             writeln!(
@@ -123,10 +125,23 @@ import type {{ Optional, Seq, Tuple, ListTuple, unit, bool, int8, int16, int32, 
     }
 
     fn output_comment(&mut self, name: &str) -> std::io::Result<()> {
-        let path = vec![name.to_string()];
+        let mut path = self.current_namespace.clone();
+        path.push(name.to_string());
         if let Some(doc) = self.generator.config.comments.get(&path) {
             let text = textwrap::indent(doc, " * ").replace("\n\n", "\n *\n");
             writeln!(self.out, "/**\n{text} */")?;
+        }
+        Ok(())
+    }
+
+    fn output_custom_code(&mut self) -> std::io::Result<()> {
+        if let Some(code) = self
+            .generator
+            .config
+            .custom_code
+            .get(&self.current_namespace)
+        {
+            writeln!(self.out, "\n{code}")?;
         }
         Ok(())
     }
@@ -285,7 +300,7 @@ import type {{ Optional, Seq, Tuple, ListTuple, unit, bool, int8, int16, int32, 
                 write!(
                     self.out,
                     r#"
-if (value) {{
+if (value !== null) {{
     serializer.serializeOptionTag(true);
     {}
 }} else {{
@@ -520,6 +535,9 @@ return list;
         let mut variant_base_name = String::new();
 
         // Beginning of class
+        self.current_namespace = variant_base
+            .map(|b| vec![b.to_string()])
+            .unwrap_or_default();
         if let Some(base) = variant_base {
             writeln!(self.out)?;
             self.output_comment(name)?;
@@ -532,6 +550,7 @@ return list;
             self.output_comment(name)?;
             writeln!(self.out, "export class {name} {{")?;
         }
+        self.current_namespace.push(name.to_string());
         if !fields.is_empty() {
             writeln!(self.out)?;
         }
@@ -558,6 +577,7 @@ return list;
                 "public serialize(serializer: Serializer): void {{",
             )?;
             self.out.indent();
+            writeln!(self.out, "serializer.increaseContainerDepth();")?;
             if let Some(index) = variant_index {
                 writeln!(self.out, "serializer.serializeVariantIndex({index});")?;
             }
@@ -568,8 +588,15 @@ return list;
                     self.quote_serialize_value(&field.name, &field.value, true)
                 )?;
             }
+            writeln!(self.out, "serializer.decreaseContainerDepth();")?;
             self.out.unindent();
             writeln!(self.out, "}}\n")?;
+
+            if variant_index.is_none() {
+                for encoding in &self.generator.config.encodings {
+                    self.output_struct_serialize_for_encoding(*encoding)?;
+                }
+            }
         }
         // Deserialize (struct) or Load (variant)
         if self.generator.config.serialization {
@@ -585,6 +612,7 @@ return list;
                 )?;
             }
             self.out.indent();
+            writeln!(self.out, "deserializer.increaseContainerDepth();")?;
             for field in fields {
                 writeln!(
                     self.out,
@@ -593,6 +621,7 @@ return list;
                     self.quote_deserialize(&field.value)
                 )?;
             }
+            writeln!(self.out, "deserializer.decreaseContainerDepth();")?;
             writeln!(
                 self.out,
                 r#"return new {0}{1}({2});"#,
@@ -606,7 +635,14 @@ return list;
             )?;
             self.out.unindent();
             writeln!(self.out, "}}\n")?;
+
+            if variant_index.is_none() {
+                for encoding in &self.generator.config.encodings {
+                    self.output_struct_deserialize_for_encoding(name, *encoding)?;
+                }
+            }
         }
+        self.output_custom_code()?;
         writeln!(self.out, "}}")
     }
 
@@ -615,7 +651,9 @@ return list;
         name: &str,
         variants: &BTreeMap<u32, Named<VariantFormat>>,
     ) -> Result<()> {
+        self.current_namespace = Vec::new();
         self.output_comment(name)?;
+        self.current_namespace = vec![name.to_string()];
         writeln!(self.out, "export abstract class {name} {{")?;
         if self.generator.config.serialization {
             writeln!(
@@ -649,7 +687,14 @@ switch (index) {{"#,
             writeln!(self.out, "}}")?;
             self.out.unindent();
             writeln!(self.out, "}}")?;
+
+            for encoding in &self.generator.config.encodings {
+                self.output_struct_serialize_for_encoding(*encoding)?;
+                self.output_struct_deserialize_for_encoding(name, *encoding)?;
+            }
         }
+        self.current_namespace = vec![name.to_string()];
+        self.output_custom_code()?;
         writeln!(self.out, "}}\n")?;
         self.output_variants(name, variants)?;
         Ok(())
@@ -678,6 +723,42 @@ switch (index) {{"#,
             }
         };
         self.output_struct_or_variant_container(None, None, name, &fields)
+    }
+
+    fn output_struct_serialize_for_encoding(&mut self, encoding: Encoding) -> Result<()> {
+        writeln!(
+            self.out,
+            r#"
+public {0}Serialize(): Uint8Array {{
+  const serializer = new {1}Serializer();
+  this.serialize(serializer);
+  return serializer.getBytes();
+}}"#,
+            encoding.name(),
+            encoding.name().to_camel_case(),
+        )
+    }
+
+    fn output_struct_deserialize_for_encoding(
+        &mut self,
+        name: &str,
+        encoding: Encoding,
+    ) -> Result<()> {
+        writeln!(
+            self.out,
+            r#"
+static {0}Deserialize(input: Uint8Array): {1} {{
+  const deserializer = new {2}Deserializer(input);
+  const value = {1}.deserialize(deserializer);
+  if (deserializer.getBufferOffset() < input.length) {{
+    throw new Error("Some input bytes were not read");
+  }}
+  return value;
+}}"#,
+            encoding.name(),
+            name,
+            encoding.name().to_camel_case(),
+        )
     }
 }
 

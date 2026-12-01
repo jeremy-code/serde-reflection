@@ -85,9 +85,15 @@ fn test_typescript_code_compiles_with_bcs() {
 #[test]
 fn test_typescript_code_compiles_with_comments() {
     let dir = tempdir().unwrap();
-    let comments = vec![(vec!["SerdeData".to_string()], "Some\ncomments".to_string())]
-        .into_iter()
-        .collect();
+    let comments = vec![
+        (vec!["SerdeData".to_string()], "Some\ncomments".to_string()),
+        (
+            vec!["SerdeData".to_string(), "NewTypeVariant".to_string()],
+            "A variant".to_string(),
+        ),
+    ]
+    .into_iter()
+    .collect();
     let config = CodeGeneratorConfig::new("testing".to_string()).with_comments(comments);
 
     let path = test_typescript_code_compiles_with_config(dir.path(), &config);
@@ -101,6 +107,7 @@ fn test_typescript_code_compiles_with_comments() {
  */
 "#
     ));
+    assert!(content.contains("/**\n * A variant\n */"));
 }
 
 #[test]
@@ -121,4 +128,19 @@ fn test_typescript_code_compiles_with_external_definitions() {
         .with_external_definitions(external_definitions);
 
     test_typescript_code_compiles_with_config(dir.path(), &config);
+}
+
+#[test]
+fn test_typescript_code_compiles_with_custom_code() {
+    let dir = tempdir().unwrap();
+    let custom_code = vec![(vec!["Struct".to_string()], "// custom code\n".to_string())]
+        .into_iter()
+        .collect();
+    let config = CodeGeneratorConfig::new("testing".to_string())
+        .with_serialization(false)
+        .with_custom_code(custom_code);
+
+    let path = test_typescript_code_compiles_with_config(dir.path(), &config);
+    let content = std::fs::read_to_string(path.join("test.ts")).unwrap();
+    assert!(content.contains("// custom code\n"));
 }
