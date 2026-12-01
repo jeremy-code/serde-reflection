@@ -9,7 +9,16 @@ use std::{fs::File, io::Write, process::Command};
 use tempfile::tempdir;
 
 #[test]
-fn test_typescript_runtime_bcs_serialization() {
+fn test_typescript_bcs_runtime_on_simple_data() {
+    test_typescript_runtime_on_simple_data(Runtime::Bcs);
+}
+
+#[test]
+fn test_typescript_bincode_runtime_on_simple_data() {
+    test_typescript_runtime_on_simple_data(Runtime::Bincode);
+}
+
+fn test_typescript_runtime_on_simple_data(runtime: Runtime) {
     let registry = test_utils::get_simple_registry().unwrap();
     let dir = tempdir().unwrap();
     let dir_path = dir.path();
@@ -17,12 +26,14 @@ fn test_typescript_runtime_bcs_serialization() {
 
     let installer = typescript::Installer::new(dir_path.to_path_buf());
     installer.install_serde_runtime().unwrap();
-    installer.install_bcs_runtime().unwrap();
+    match runtime {
+        Runtime::Bcs => installer.install_bcs_runtime().unwrap(),
+        Runtime::Bincode => installer.install_bincode_runtime().unwrap(),
+    }
 
     let source_path = dir_path.join("tests/test.ts");
     let mut source = File::create(&source_path).unwrap();
 
-    let runtime = Runtime::Bcs;
     let config = CodeGeneratorConfig::new("main".to_string()).with_encodings(vec![runtime.into()]);
     let generator = typescript::CodeGenerator::new(&config);
     generator.output(&mut source, &registry).unwrap();
@@ -36,7 +47,7 @@ fn test_typescript_runtime_bcs_serialization() {
     writeln!(
         source,
         r#"
-import {{ assertEquals }} from "https://deno.land/std@0.110.0/testing/asserts.ts";
+import {{ deepStrictEqual, throws }} from "node:assert";
 Deno.test("{1} serialization matches deserialization", () => {{
 	const expectedBytes = new Uint8Array([{0}]);
   const {1}Deserializer: {2}Deserializer = new {2}Deserializer(expectedBytes);
@@ -48,13 +59,13 @@ Deno.test("{1} serialization matches deserialization", () => {{
 		new ChoiceVariantC(7),
 	);
 
-  assertEquals(deserializedInstance, expectedInstance, "Object instances should match");
+  deepStrictEqual(deserializedInstance, expectedInstance, "Object instances should match");
 
   const {1}Serializer = new {2}Serializer();
 	expectedInstance.serialize({1}Serializer);
   const serializedBytes = {1}Serializer.getBytes();
 
-  assertEquals(serializedBytes, expectedBytes, "{1} bytes should match");
+  deepStrictEqual(serializedBytes, expectedBytes, "{1} bytes should match");
 }});
 "#,
         reference
