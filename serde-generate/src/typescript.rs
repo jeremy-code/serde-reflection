@@ -555,15 +555,37 @@ return list;
             writeln!(self.out)?;
         }
         // Constructor.
-        writeln!(
-            self.out,
-            "constructor ({}) {{",
-            fields
-                .iter()
-                .map(|f| { format!("public {}: {}", &f.name, self.quote_type(&f.value)) })
-                .collect::<Vec<_>>()
-                .join(", ")
-        )?;
+        let has_field_comments = fields.iter().any(|f| {
+            let mut path = self.current_namespace.clone();
+            path.push(f.name.clone());
+            self.generator.config.comments.contains_key(&path)
+        });
+        if has_field_comments {
+            writeln!(self.out, "constructor (")?;
+            self.out.indent();
+            for field in fields {
+                self.output_comment(&field.name)?;
+                writeln!(
+                    self.out,
+                    "public {}: {},",
+                    field.name,
+                    self.quote_type(&field.value)
+                )?;
+            }
+            self.out.unindent();
+            writeln!(self.out, ") {{")?;
+        } else {
+            writeln!(
+                self.out,
+                "constructor ({}) {{",
+                fields
+                    .iter()
+                    .map(|f| { format!("public {}: {}", &f.name, self.quote_type(&f.value)) })
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )?;
+        }
+
         if let Some(_base) = variant_base {
             self.out.indent();
             writeln!(self.out, "super();")?;

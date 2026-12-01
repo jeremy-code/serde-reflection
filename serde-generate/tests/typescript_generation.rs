@@ -91,6 +91,10 @@ fn test_typescript_code_compiles_with_comments() {
             vec!["SerdeData".to_string(), "NewTypeVariant".to_string()],
             "A variant".to_string(),
         ),
+        (
+            vec!["Struct".to_string(), "x".to_string()],
+            "A field".to_string(),
+        ),
     ]
     .into_iter()
     .collect();
@@ -108,6 +112,7 @@ fn test_typescript_code_compiles_with_comments() {
 "#
     ));
     assert!(content.contains("/**\n * A variant\n */"));
+    assert!(content.contains("  /**\n   * A field\n   */\n  public x: uint32,"));
 }
 
 #[test]
