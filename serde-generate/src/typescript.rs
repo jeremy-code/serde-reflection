@@ -90,11 +90,18 @@ where
         writeln!(
             self.out,
             r#"
-import {{ Serializer, Deserializer }} from '../serde/mod.ts';
-import {{ BcsSerializer, BcsDeserializer }} from '../bcs/mod.ts';
-import {{ Optional, Seq, Tuple, ListTuple, unit, bool, int8, int16, int32, int64, int128, uint8, uint16, uint32, uint64, uint128, float32, float64, char, str, bytes }} from '../serde/mod.ts';
+import type {{ Serializer, Deserializer }} from '../serde/mod.ts';
+import type {{ Optional, Seq, Tuple, ListTuple, unit, bool, int8, int16, int32, int64, int128, uint8, uint16, uint32, uint64, uint128, float32, float64, char, str, bytes }} from '../serde/mod.ts';
 "#,
         )?;
+        for encoding in &self.generator.config.encodings {
+            writeln!(
+                self.out,
+                "import {{ {0}Serializer, {0}Deserializer }} from '../{1}/mod.ts';",
+                encoding.name().to_camel_case(),
+                encoding.name(),
+            )?;
+        }
         for namespace in self.generator.namespaces_to_import.iter() {
             writeln!(
                 self.out,
