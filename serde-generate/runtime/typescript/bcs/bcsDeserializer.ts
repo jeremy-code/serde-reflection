@@ -50,22 +50,23 @@ export class BcsDeserializer extends BinaryDeserializer {
   ): void {
     const bytes = this.bytes;
     const length = Math.min(end1 - start1, end2 - start2);
+    let order = 0;
     for (let i = 0; i < length; i++) {
       const byte1 = bytes[start1 + i];
       const byte2 = bytes[start2 + i];
-      if (byte1 < byte2) {
-        return;
-      }
-      if (byte1 > byte2) {
+      if (byte1 !== byte2) {
+        order = byte1 < byte2 ? -1 : 1;
         break;
       }
-      if (i === length - 1 && end1 - start1 < end2 - start2) {
-        // `key1` is a strict prefix of `key2`.
-        return;
-      }
     }
-    throw new Error(
-      "Error while decoding map: keys are not serialized in the expected order",
-    );
+    if (order === 0) {
+      // `key1` is a strict prefix of `key2`.
+      order = end1 - start1 - (end2 - start2);
+    }
+    if (order >= 0) {
+      throw new Error(
+        "Error while decoding map: keys are not serialized in the expected order",
+      );
+    }
   }
 }

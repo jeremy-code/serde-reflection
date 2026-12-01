@@ -166,6 +166,10 @@ export abstract class BinarySerializer implements Serializer {
     return this.offset;
   }
 
+  public getBufferView(): Uint8Array {
+    return this.bytes.subarray(0, this.offset);
+  }
+
   public getBytes(): Uint8Array {
     return this.bytes.slice(0, this.offset);
   }
