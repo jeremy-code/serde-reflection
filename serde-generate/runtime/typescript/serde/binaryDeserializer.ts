@@ -100,11 +100,7 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeU64(): bigint {
-    const low = this.deserializeU32();
-    const high = this.deserializeU32();
-
-    // combine the two 32-bit values and return (little endian)
-    return (BigInt(high) << BinaryDeserializer.BIG_32) | BigInt(low);
+    return new DataView(this.read(8).buffer).getBigUint64(0, true);
   }
 
   public deserializeU128(): bigint {
@@ -128,15 +124,11 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeI64(): bigint {
-    const low = this.deserializeU32(); // sign bit is in the high word
-    const high = this.deserializeI32();
-
-    // combine the two 32-bit values and return (little endian)
-    return (BigInt(high) << BinaryDeserializer.BIG_32) | BigInt(low);
+   return new DataView(this.read(8).buffer).getBigInt64(0, true);
   }
 
   public deserializeI128(): bigint {
-    const low = this.deserializeU64();
+    const low = this.deserializeU64(); // sign bit is in the high word
     const high = this.deserializeI64();
 
     // combine the two 64-bit values and return (little endian)
