@@ -8,7 +8,10 @@ import { Deserializer } from "./deserializer.ts";
 export abstract class BinaryDeserializer implements Deserializer {
   private static readonly BIG_32: bigint = 32n;
   private static readonly BIG_64: bigint = 64n;
-  private static readonly textDecoder = new TextDecoder();
+  private static readonly textDecoder = new TextDecoder(undefined, {
+    fatal: true,
+    ignoreBOM: true,
+  });
   public bytes: Uint8Array;
   public offset: number;
   private containerDepthBudget: number;
@@ -51,7 +54,11 @@ export abstract class BinaryDeserializer implements Deserializer {
 
   public deserializeStr(): string {
     const value = this.deserializeBytes();
-    return BinaryDeserializer.textDecoder.decode(value);
+    try {
+      return BinaryDeserializer.textDecoder.decode(value);
+    } catch {
+      throw new Error("Invalid UTF-8 string");
+    }
   }
 
   public deserializeBytes(): Uint8Array {
