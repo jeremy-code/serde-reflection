@@ -35,7 +35,7 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   private read(length: number): Uint8Array {
-    const bytes = this.bytes.subarray(this.offset, this.offset + length);
+    const bytes = this.bytes.slice(this.offset, this.offset + length);
     this.offset += length;
     return bytes;
   }
@@ -63,7 +63,7 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeBool(): boolean {
-    return this.read(1)[0] == 1;
+    return this.read(1)[0] === 1;
   }
 
   public deserializeUnit(): null {
@@ -71,7 +71,7 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeU8(): number {
-    return this.read(1)[0];
+    return new DataView(this.read(1).buffer).getUint8(0);
   }
 
   public deserializeU16(): number {
@@ -111,7 +111,7 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeI64(): bigint {
-    const low = this.deserializeI32();
+    const low = this.deserializeU32(); // sign bit is in the high word
     const high = this.deserializeI32();
 
     // combine the two 32-bit values and return (little endian)
@@ -119,7 +119,7 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeI128(): bigint {
-    const low = this.deserializeI64();
+    const low = this.deserializeU64();
     const high = this.deserializeI64();
 
     // combine the two 64-bit values and return (little endian)
