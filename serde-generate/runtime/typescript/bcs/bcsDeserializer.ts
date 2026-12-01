@@ -33,7 +33,11 @@ export class BcsDeserializer extends BinaryDeserializer {
   }
 
   deserializeLen(): number {
-    return this.deserializeUleb128AsU32();
+    const value = this.deserializeUleb128AsU32();
+    if (value > BcsSerializer.MAX_LENGTH) {
+      throw new Error("Length exceeds the maximum supported value");
+    }
+    return value;
   }
 
   public deserializeVariantIndex(): number {
