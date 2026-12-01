@@ -45,7 +45,7 @@ export abstract class BinarySerializer implements Serializer {
 
   protected serialize(values: Uint8Array) {
     this.ensureBufferWillHandleSize(values.length);
-    this.bytes.set(values);
+    this.bytes.set(values, this.offset);
     this.offset += values.length;
   }
 
