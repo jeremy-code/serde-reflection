@@ -9,6 +9,10 @@ export class BcsSerializer extends BinarySerializer {
   public static readonly MAX_CONTAINER_DEPTH: number = 500;
   public static readonly MAX_LENGTH: number = 0x7fffffff; // 2 ** 31 - 1
 
+  constructor() {
+    super(BcsSerializer.MAX_CONTAINER_DEPTH);
+  }
+
   public serializeU32AsUleb128(value: number): void {
     const valueArray = [];
     while (value >>> 7 != 0) {
