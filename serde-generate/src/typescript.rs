@@ -65,10 +65,16 @@ impl<'a> CodeGenerator<'a> {
 
     /// Output class definitions for `registry` in a single source file.
     pub fn output(&self, out: &mut dyn Write, registry: &Registry) -> Result<()> {
+        let current_namespace = self
+            .config
+            .module_name
+            .split('.')
+            .map(String::from)
+            .collect();
         let mut emitter = TypeScriptEmitter {
             out: IndentedWriter::new(out, IndentConfig::Space(2)),
             generator: self,
-            current_namespace: Vec::new(),
+            current_namespace,
         };
 
         emitter.output_preamble()?;
@@ -537,10 +543,15 @@ return list as {3};
         let mut variant_base_name = String::new();
 
         // Beginning of class
-        self.current_namespace = variant_base
-            .map(|b| vec![b.to_string()])
-            .unwrap_or_default();
+        self.current_namespace = self
+            .generator
+            .config
+            .module_name
+            .split('.')
+            .map(String::from)
+            .collect();
         if let Some(base) = variant_base {
+            self.current_namespace.push(base.to_string());
             writeln!(self.out)?;
             self.output_comment(name)?;
             writeln!(
@@ -675,9 +686,15 @@ return list as {3};
         name: &str,
         variants: &BTreeMap<u32, Named<VariantFormat>>,
     ) -> Result<()> {
-        self.current_namespace = Vec::new();
+        self.current_namespace = self
+            .generator
+            .config
+            .module_name
+            .split('.')
+            .map(String::from)
+            .collect();
         self.output_comment(name)?;
-        self.current_namespace = vec![name.to_string()];
+        self.current_namespace.push(name.to_string());
         writeln!(self.out, "export abstract class {name} {{")?;
         if self.generator.config.serialization {
             writeln!(
