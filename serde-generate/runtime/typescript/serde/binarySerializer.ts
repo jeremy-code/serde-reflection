@@ -6,10 +6,8 @@
 import { Serializer } from "./serializer.ts";
 
 export abstract class BinarySerializer implements Serializer {
-  private static readonly BIG_32: bigint = 32n;
   private static readonly BIG_64: bigint = 64n;
 
-  private static readonly BIG_32Fs: bigint = 4294967295n;
   private static readonly BIG_64Fs: bigint = 18446744073709551615n;
 
   private static readonly textEncoder = new TextEncoder();

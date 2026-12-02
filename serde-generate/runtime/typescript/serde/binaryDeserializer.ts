@@ -6,7 +6,6 @@
 import { Deserializer } from "./deserializer.ts";
 
 export abstract class BinaryDeserializer implements Deserializer {
-  private static readonly BIG_32: bigint = 32n;
   private static readonly BIG_64: bigint = 64n;
   private static readonly textDecoder = new TextDecoder(undefined, {
     fatal: true,
@@ -88,7 +87,7 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeU8(): number {
-    return new DataView(this.read(1).buffer).getUint8(0);
+    return this.read(1)[0];
   }
 
   public deserializeU16(): number {
@@ -124,7 +123,7 @@ export abstract class BinaryDeserializer implements Deserializer {
   }
 
   public deserializeI64(): bigint {
-   return new DataView(this.read(8).buffer).getBigInt64(0, true);
+    return new DataView(this.read(8).buffer).getBigInt64(0, true);
   }
 
   public deserializeI128(): bigint {

@@ -58,7 +58,7 @@ fn test_typescript_runtime_on_simple_data(runtime: Runtime) {
     writeln!(
         source,
         r#"
-import {{ deepStrictEqual, throws }} from "node:assert";
+import {{ deepStrictEqual }} from "node:assert";
 Deno.test("{1} serialization matches deserialization", () => {{
 	const expectedBytes = new Uint8Array([{0}]);
   const {1}Deserializer: {2}Deserializer = new {2}Deserializer(expectedBytes);

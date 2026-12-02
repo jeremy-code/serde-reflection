@@ -717,7 +717,6 @@ switch (index) {{"#,
                 self.output_struct_deserialize_for_encoding(name, *encoding)?;
             }
         }
-        self.current_namespace = vec![name.to_string()];
         self.output_custom_code()?;
         writeln!(self.out, "}}\n")?;
         self.output_variants(name, variants)?;
