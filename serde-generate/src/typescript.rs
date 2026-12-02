@@ -305,7 +305,7 @@ import type {{ Optional, Seq, Tuple, FixedLengthArray, unit, bool, int8, int16, 
                 write!(
                     self.out,
                     r#"
-if (value !== null) {{
+if (value !== null && value !== undefined) {{
     serializer.serializeOptionTag(true);
     {}
 }} else {{
