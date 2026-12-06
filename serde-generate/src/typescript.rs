@@ -541,6 +541,24 @@ return list as {3};
         fields: &[Named<Format>],
     ) -> Result<()> {
         let mut variant_base_name = String::new();
+        let class_name = variant_base
+            .map(|base| format!("{base}Variant{name}"))
+            .unwrap_or_else(|| name.to_string());
+
+        self.output_comment(name)?;
+        writeln!(self.out, "export interface {class_name}Interface {{")?;
+        self.out.indent();
+        for field in fields {
+            self.output_comment(&field.name)?;
+            writeln!(
+                self.out,
+                "{}: {};",
+                field.name,
+                self.quote_type(&field.value)
+            )?;
+        }
+        self.out.unindent();
+        writeln!(self.out, "}}\n")?;
 
         // Beginning of class
         self.current_namespace = self
@@ -556,12 +574,15 @@ return list as {3};
             self.output_comment(name)?;
             writeln!(
                 self.out,
-                "export class {base}Variant{name} extends {base} {{"
+                "export class {base}Variant{name} extends {base} implements {class_name}Interface {{"
             )?;
             variant_base_name = format!("{base}Variant");
         } else {
             self.output_comment(name)?;
-            writeln!(self.out, "export class {name} {{")?;
+            writeln!(
+                self.out,
+                "export class {name} implements {class_name}Interface {{"
+            )?;
         }
         self.current_namespace.push(name.to_string());
         if !fields.is_empty() {

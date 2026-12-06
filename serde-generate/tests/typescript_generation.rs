@@ -110,7 +110,6 @@ fn test_typescript_code_compiles_with_comments() {
     let path = test_typescript_code_compiles_with_config(dir.path(), &config);
     // Comment was correctly generated.
     let content = std::fs::read_to_string(path.join("test.ts")).unwrap();
-    println!("{}", content);
     assert!(content.contains(
         r#"
 /**
