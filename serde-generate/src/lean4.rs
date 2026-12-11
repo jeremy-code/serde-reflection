@@ -16,7 +16,7 @@ use std::{
 };
 
 /// The Lean toolchain used by generated packages and runtimes.
-pub const LEAN_TOOLCHAIN: &str = "leanprover/lean4:v4.35.0";
+pub const LEAN_TOOLCHAIN: &str = "leanprover/lean4:v4.36.0";
 
 /// Main configuration object for code-generation in Lean 4.
 pub struct CodeGenerator<'a> {

@@ -21,7 +21,7 @@
 //! * OCaml
 //! * Dart >= 3
 //! * Kotlin
-//! * Lean 4 (packaged with Lake, tested with Lean 4.35; BCS and Bincode come with machine-checked proofs of correctness)
+//! * Lean 4 (packaged with Lake, tested with Lean 4.36; BCS and Bincode come with machine-checked proofs of correctness)
 //! * TypeScript
 //!
 //! The following languages are partially supported and/or still considered under development:
